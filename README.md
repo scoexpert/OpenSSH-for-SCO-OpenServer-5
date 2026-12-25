@@ -168,6 +168,15 @@ the DSCP values OpenSSH has set since 7.8, and transfers over about 8 KB are
 silently truncated or the connection drops. The shipped config sets it; keep
 it if you write your own.
 
+**To connect out from OpenServer, add the same setting to `ssh_config`.** The
+downloads don't set it there yet, and without it `ssh`, `scp` and `sftp`
+started on the SCO machine wait forever instead of connecting. Run this once,
+as root:
+
+```sh
+echo 'IPQoS none' >> /usr/local/etc/ssh_config
+```
+
 **PRNGD must be running.** OpenServer has no `/dev/random` or `/dev/urandom`,
 so sshd takes its entropy from the PRNGD socket at `/etc/egd-pool`. Without it,
 sshd refuses every connection.

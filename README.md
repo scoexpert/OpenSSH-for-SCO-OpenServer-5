@@ -1,243 +1,144 @@
-# OpenSSH 10.5p1 for SCO OpenServer 5
+# OpenSSH for SCO OpenServer 5
 
-A current build of [OpenSSH](https://www.openssh.com/) **10.5p1** for **SCO
-OpenServer 5.0.5, 5.0.6 and 5.0.7**. It replaces the `OpenSSH_4.3p2 / OpenSSL
-0.9.7i` that SCO shipped in 2005, and modern clients connect to it with no
-legacy options.
+A current ssh server and client for OpenServer. Today's ssh clients connect to it without any old options, and you can use `ssh`, `scp` and `sftp` from the SCO machine as well.
 
-```
-$ ssh -V
-OpenSSH_10.5p1, OpenSSL 3.5.0 8 Apr 2025
-```
+This is OpenSSH 10.6p2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. OpenSSL 3.5.10 is built in, so you don't need to install it.
 
-* Post-quantum key exchange (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`)
-* ed25519, ECDSA and RSA host and user keys, so existing keys keep working
-* Password login against the SCO TCB, public-key login, `scp` and `sftp`
-* Installs under `/usr/local` and runs alongside SCO's own sshd
+**[Download OpenSSH 10.6p2](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
 
-## Why
+## Before you start
 
-The stock sshd on OpenServer needs every client to re-enable algorithms that
-modern OpenSSH has disabled:
-
-```
-KexAlgorithms +diffie-hellman-group1-sha1,diffie-hellman-group-exchange-sha1
-HostKeyAlgorithms +ssh-rsa,ssh-dss
-PubkeyAcceptedAlgorithms +ssh-rsa
-Ciphers +aes128-cbc,3des-cbc
-MACs +hmac-sha1
-```
-
-That only works while clients still contain those algorithms. When they are
-removed, access to the box goes with them. With this build, none of the above
-is needed.
-
-## Download
-
-From [Releases](https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5/releases):
-
-| Asset | Use it if |
-|---|---|
-| **`openssh-10.5p1-sco-openssl.tar.gz`** | **Almost always.** RSA, ECDSA and ed25519. |
-| `openssh-10.5p1-sco-minimal.tar.gz` | You want the smallest attack surface and can move every key to ed25519. See [The minimal build](#the-minimal-build). |
-
-Both are statically linked and need nothing else installed: no OpenSSL, no
-Perl.
+- **Keep a console open.** Use the machine's own screen or the virtual machine's console, in case you need a way back in.
+- **An entropy service must be running.** OpenServer 5.0.7 starts one itself. On 5.0.5 and 5.0.6, install our [entropyd](https://github.com/scoexpert/entropyd-for-SCO-OpenServer-5) first. To check, `ls -l /etc/egd-pool` should show the file.
+- **On 5.0.5**, the system also needs some updates. The [5.0.5 guide](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/) lists them.
 
 ## Install
 
-You need [curl with TLS](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
-to download it, or copy the tarball across some other way.
-
-**On 5.0.5 and 5.0.6**, follow the
-[OpenServer 5.0.5 guide](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/)
-first. It covers the supplements, gzip and the PRNGD entropy daemon these
-releases need. 5.0.7 already has all of them.
-
-Then:
+As root, in an empty directory on the SCO machine, download the package with [our curl](https://github.com/scoexpert/curl-for-SCO-OpenServer-5):
 
 ```sh
-/etc/groupadd -g 201 sshd
-/etc/useradd -u 201 -g 201 -d /var/empty -s /bin/false -c "sshd privsep" sshd
-mkdir -p /var/empty && chown root:sys /var/empty && chmod 755 /var/empty
-
-cd /tmp
-/usr/local/bin/curl -LO https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5/releases/download/v2.0.0/openssh-10.5p1-sco-openssl.tar.gz
-cd / && gunzip -c /tmp/openssh-10.5p1-sco-openssl.tar.gz | /usr/bin/tar xf -
-
-/usr/local/bin/ssh-keygen -A
-/usr/local/sbin/sshd -f /usr/local/etc/sshd_config
+/usr/local/bin/curl -LO https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/download/v10.6p2/openssh-10.6p2-vols.tar.gz
+gunzip -c openssh-10.6p2-vols.tar.gz | tar xf -
 ```
 
-Any free UID/GID will do for the `sshd` account.
-
-**On a box still running SCO's own sshd, that last command will not start
-anything.** The shipped `sshd_config` leaves `Port` commented out, so sshd
-listens on 22, which `/etc/sshd` already holds. It fails to bind and exits.
-Set `Port 2222` in `/usr/local/etc/sshd_config` first and follow
-[INSTALL.md](INSTALL.md), which cuts over to 22 once the new daemon is proved.
-
-## As a native package
-
-The package route does all of the above for you, registers with Software
-Manager and can be verified and removed with `custom`.
+If you already have our OpenSSH, go to [Update from 10.5p1](#update-from-105p1). Otherwise:
 
 ```sh
-/usr/local/bin/curl -LO https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5/releases/download/v2.1.0/openssh-10.5p1-vols.tar.gz
-/bin/gunzip -c openssh-10.5p1-vols.tar.gz | /usr/bin/tar xf -
-/etc/custom -i -z `pwd`/openssh-10.5p1-vols -p Scoexpert:OPENSSH
+/etc/custom -i -z `pwd`/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+/etc/custom -v strict -p Scoexpert:OPENSSH
 ```
 
-Its control script creates the `sshd` account and `/var/empty`, generates any
-missing host keys with `ssh-keygen -A`, installs `/etc/init.d/openssh` with
-its `S86`/`K85` links, copies `sshd_config` and `ssh_config` from the shipped
-samples if they are not already there, and starts the daemon. It writes what
-it did to **`/var/adm/openssh-ccs.log`**, which is where to look afterwards,
-because `custom` is a full-screen application and a control script may not
-print anything.
-
-It deliberately does **not** start the daemon in three cases, and says so in
-that log: when PRNGD is not running, since sshd takes all its entropy from
-there; when something else already holds port 22, which on a box still running
-SCO's own sshd means ours would fail to bind and exit; and when our sshd is
-already running, where an upgrade only needs
-`/etc/init.d/openssh restart` at a convenient moment.
-
-`sshd_config` and `ssh_config` are copied into place rather than exported,
-because an administrator edits them and `custom -v` would otherwise report
-every edit as a discrepancy against the package. The samples stay as
-`sshd_config.sample` and `ssh_config.sample`.
-
-### Removing it
-
-**The package refuses to remove itself from a session its own sshd is
-serving**, and refuses before changing anything, so the component is left
-whole and still working.
-
-That is not over-caution. OpenSSH 10.x splits the daemon in two: the listener
-execs `libexec/sshd-session` for every new connection, and that file belongs
-to this component. A removal that politely left the daemon running would still
-take it away, and the result is worse than a clean stop, because the socket
-goes on accepting connections and then drops each one at
-`kex_exchange_identification`. The daemon looks alive and nobody can log in.
-On a box where this is the only sshd, that is a lockout recoverable only from
-the console.
-
-So remove it from the system console, or from a session that does not go
-through it. `custom` reports the refusal, and the reason is in the log.
-
-Removal keeps the host keys, the `sshd` account, `/var/empty` and the live
-configuration: the keys are the machine's identity and losing them makes every
-client report a changed key.
-
-To start it at boot, install [`openssh.init`](openssh.init) as
-`/etc/init.d/openssh` and link it into the run levels:
+The second command should report 0 discrepancies. Nothing is running yet. Start the server on port 2222, next to any ssh server you already have:
 
 ```sh
-cp openssh.init /etc/init.d/openssh
-chmod 755 /etc/init.d/openssh
-chown root:sys /etc/init.d/openssh
-
-ln -s /etc/init.d/openssh /etc/rc2.d/S86openssh
-ln -s /etc/init.d/openssh /etc/rc0.d/K85openssh
-
-ls -lL /etc/rc2.d/S86openssh      # must resolve, not dangle
+/usr/local/sbin/openssh-setup --port 2222 --start
 ```
 
-Note the rename: the file is `openssh.init` here and `/etc/init.d/openssh` on
-the box. Keep the `.init` suffix and both links dangle, which nothing reports.
-The box comes up with no sshd of ours running and no error to say why, so the
-`ls -lL` above is worth running.
-
-S86 is required: it must start after PRNGD (`S85tcp` on 5.0.7).
-
-**[INSTALL.md](INSTALL.md)** has the full procedure for a box already running
-SCO's sshd: testing on a second port, cutting over to port 22, and rolling
-back.
-
-### Root login
-
-Like all current OpenSSH, root cannot log in with a password by default. Add a
-key to `/.ssh/authorized_keys` (root's home on OpenServer is `/`), or set
-`PermitRootLogin yes` in `/usr/local/etc/sshd_config`.
-
-## Two platform requirements
-
-**`IPQoS none` must stay in `sshd_config`.** OpenServer's TCP stack mishandles
-the DSCP values OpenSSH has set since 7.8, and transfers over about 8 KB are
-silently truncated or the connection drops. The shipped config sets it; keep
-it if you write your own.
-
-**To connect out from OpenServer, add the same setting to `ssh_config`.** The
-downloads don't set it there yet, and without it `ssh`, `scp` and `sftp`
-started on the SCO machine wait forever instead of connecting. Run this once,
-as root:
+It checks the port and the settings, starts the server, and sets it to start at boot. Then log in from another machine:
 
 ```sh
-echo 'IPQoS none' >> /usr/local/etc/ssh_config
+ssh -p 2222 user@scobox
 ```
 
-**PRNGD must be running.** OpenServer has no `/dev/random` or `/dev/urandom`,
-so sshd takes its entropy from the PRNGD socket at `/etc/egd-pool`. Without it,
-sshd refuses every connection.
+If nothing else uses port 22, you can give `--port 22` instead.
 
-## Licensing on OpenServer
+### Replace SCO's own ssh server
 
-SCO's own sshd carries patches that register each session against the system's
-user licence count. This build is unmodified upstream OpenSSH and does not
-include them. Consider what that means for your licence before deploying on a
-production machine.
-
-## The minimal build
-
-The minimal build is compiled `--without-openssl`, so it supports **ed25519
-keys only**: no RSA or ECDSA host or user keys, and no DH/ECDH key exchange or
-AES-GCM. That means:
-
-* Clients need OpenSSH 6.5 (2014) or PuTTY 0.68 (2017) or later. The stock
-  OpenSSH 4.3p2 on other OpenServer boxes cannot connect.
-* Pinned RSA host keys in `known_hosts`, monitoring or backup jobs must be
-  reissued.
-* Older SSH libraries, such as Java's JSch, will fail.
-
-It is no faster than the OpenSSL build.
-
-## Building from source
-
-`build.sh` runs natively on OpenServer, in a writable directory on a
-filesystem with space (for example `/u1`):
+When you're happy with it on port 2222, move it to port 22. Run this from the console:
 
 ```sh
-CC=/usr/local/bin/gcc-3.4.6 ./build.sh              # with OpenSSL
-CC=/usr/local/bin/gcc-3.4.6 ./build.sh --minimal    # ed25519 only
+cp -p /etc/default/tcp /etc/default/tcp.pre-openssh
+sed 's/^SECURESHELL=YES/SECURESHELL=NO/' /etc/default/tcp > /tmp/t && cp /tmp/t /etc/default/tcp
+kill `ps -ef | awk '$8 == "/etc/sshd" { print $2 }'`
+/usr/local/sbin/openssh-setup --port 22 --start
 ```
 
-It needs:
+Log in from another machine before you close the console. The machine has a new host key, so ssh will warn you about it the first time.
 
-* **A C99 compiler.** The stock GCC 2.95.3 is too old; this build uses
-  GCC 3.4.6.
-* **For the OpenSSL build only**,
-  [OpenSSL 3.5.0](https://github.com/scoexpert/OpenSSL-3.5.0-for-SCO-OpenServer-5),
-  which in turn needs
-  [Perl 5.38.2](https://github.com/scoexpert/Perl-5.38.2-for-SCO-OpenServer-5)
-  to build.
-* **A way to fetch the tarball**: the curl build above, or copy it across.
-  `build.sh` stops with instructions if the download fails.
+To go back to SCO's server:
 
-It applies the patch, configures, and installs to `./install/`. The only
-source change is an `S_ISSOCK` fallback, since OpenServer reports AF_UNIX
-sockets as FIFOs.
+```sh
+/usr/local/sbin/openssh-setup --port 2222 --start
+cp -p /etc/default/tcp.pre-openssh /etc/default/tcp
+su root -c '/usr/bin/sd sshd < /dev/console > /dev/console 2>&1'
+```
 
-If you build other OpenSSH versions: 7.8p1 and 7.9p1 do not compile with
-`--with-prngd-socket` (a missing parenthesis in `entropy.c`), and every
-version from 7.8 needs `IPQoS none` as above.
+## Update from 10.5p1
 
-## See also
+Your host keys, settings and port are kept, and sessions that are already open carry on.
 
-Other software for OpenServer 5 is listed at
-[scoexpert.com](https://scoexpert.com/guides/sco-openserver-5-binaries/).
+**If you installed the package**, install the new one the same way:
+
+```sh
+/etc/custom -i -z `pwd`/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+```
+
+`custom` asks you to confirm the upgrade. Answer `i`. If the server was running, it starts again by itself.
+
+**If you unpacked the archive by hand**, stop the old server and move its files aside first. New logins won't work until the last step, so keep this session open:
+
+```sh
+D=`pwd`
+kill `cat /usr/local/etc/sshd.pid`
+cd /usr/local
+for f in bin/scp bin/sftp bin/ssh bin/ssh-* sbin/sshd etc/moduli \
+    libexec/sftp-server libexec/ssh-* libexec/sshd-* \
+    share/man/man1/scp.1 share/man/man1/sftp.1 share/man/man1/ssh* \
+    share/man/man5/moduli.5 share/man/man5/ssh* \
+    share/man/man8/sftp-server.8 share/man/man8/ssh*
+do
+    d=openssh-old/`dirname $f`
+    [ -d $d ] || mkdir -p $d
+    mv $f $d
+done
+/etc/custom -i -z $D/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+/usr/local/sbin/openssh-setup --port 22 --start
+```
+
+Use the port your old server was on. Log in from another machine before you close the session. If you tried to install first, clear that attempt with `/etc/custom -p Scoexpert:OPENSSH -r`.
+
+## What's new since 10.5p1
+
+- `ssh`, `scp` and `sftp` started on the SCO machine now connect without an extra setting
+- The security fixes in OpenSSH 10.6 and OpenSSL 3.5.10
+- Tested as a package on 5.0.5 and 5.0.6 as well as 5.0.7
+
+## Logging in
+
+- **Passwords** work for ordinary users.
+- **Root** can't log in with a password, which is OpenSSH's normal rule. Put your public key in `/.ssh/authorized_keys`, or set `PermitRootLogin yes` in `/usr/local/etc/sshd_config` and run `/usr/local/sbin/openssh-setup restart`.
+- **Existing keys** keep working, whether RSA, ECDSA or Ed25519.
+
+## Look after it
+
+```sh
+/usr/local/sbin/openssh-setup status
+/usr/local/sbin/openssh-setup restart
+```
+
+What the package did when it was installed is in `/var/adm/openssh-ccs.log`.
+
+## Remove
+
+```sh
+/etc/custom -p Scoexpert:OPENSSH -r
+```
+
+Run it from the console. It refuses if you are logged in through this ssh server, so that you can't lock yourself out. Your host keys and settings stay.
+
+## Good to know
+
+- **Licensing:** SCO's own ssh server counts each login against the system's user licence. This one doesn't. Consider what that means for your licence.
+- **If logins stop working:** the server stops if the entropy service fails. Check that `/etc/egd-pool` is there, then run `/etc/init.d/openssh start`.
+- **After several wrong passwords**, the server ignores that address for a short while.
+- **`IPQoS`:** leave this setting out, or set it to `none`. OpenServer can't handle the other values.
+- **Not tested:** hardware security keys, smart cards and `ssh-agent`.
+- **The small ed25519-only build** is still available with the [earlier release](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/tag/v2.0.0).
+
+## Source
+
+`openssh-10.6p2-source.tar.gz` on the [release page](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest) has the original source of OpenSSH, OpenSSL and zlib with our two small changes. The changes, and how it was built, are also in [sco](sco/README).
 
 ## Licence
 
-The build script and patch are MIT, see [LICENSE](LICENSE). OpenSSH is under
-its own licence, see `LICENCE` in the upstream tarball.
+OpenSSH is free to use and share under its own [BSD-style licence](LICENCE). OpenSSL is under the Apache License 2.0.

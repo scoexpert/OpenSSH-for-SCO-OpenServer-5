@@ -9,8 +9,7 @@ This is OpenSSH 10.6p2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5
 ## Before you start
 
 - **Keep a console open.** Use the machine's own screen or the virtual machine's console, in case you need a way back in.
-- **An entropy service must be running.** OpenServer 5.0.7 starts one itself. On 5.0.5 and 5.0.6, install our [entropyd](https://github.com/scoexpert/entropyd-for-SCO-OpenServer-5) first. To check, `ls -l /etc/egd-pool` should show the file.
-- **On 5.0.5**, the system also needs some updates. The [5.0.5 guide](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/) lists them.
+- **An entropy service must be running.** OpenServer 5.0.7 starts one itself. On 5.0.5, set up prngd as in our [5.0.5 guide](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/), which also lists the updates that system needs. On 5.0.6, we tested with [entropyd](https://github.com/scoexpert/entropyd-for-SCO-OpenServer-5). To check, `ls -lL /etc/egd-pool` should show the file.
 
 ## Install
 

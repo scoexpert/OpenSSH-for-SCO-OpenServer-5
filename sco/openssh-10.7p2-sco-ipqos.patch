@@ -1,9 +1,15 @@
-IPQoS defaults to "none". OpenServer 5 never completes a connection whose
-socket was marked before connect(), and cuts marked transfers short.
+ssh and sshd mark no packets on SCO OpenServer 5 unless the configuration asks for it (IPQoS none is the default).
 
---- openssh-10.6p2/readconf.c
-+++ openssh-10.6p2/readconf.c
-@@ -3000,10 +3000,15 @@
+Upstream's default marks the client's socket (IP_TOS 0xb8) BEFORE connect(). OpenServer's TCP then never completes the
+connection: ssh, scp and sftp started on the machine wait for ever. Measured with 10.5p1 on 5.0.5, 5.0.6 and 5.0.7, also to
+127.0.0.1, 25 December 2026 (docs/51 section 14, docs/48 section 14). On the server side marked transfers over about 8 kB
+are cut short (the native port's finding). A setting in ssh_config alone does not cure it: an upgrade keeps the
+administrator's file, and 10.5p1's had no such line.
+Regression test: packages/openssh.sco-test.sh, whose configurations set no IPQoS and whose every connection would hang.
+
+--- openssh-10.7p2/readconf.c
++++ openssh-10.7p2/readconf.c
+@@ -3064,10 +3064,15 @@
  		options->permit_local_command = 0;
  	if (options->visual_host_key == -1)
  		options->visual_host_key = 0;
@@ -21,9 +27,9 @@ socket was marked before connect(), and cuts marked transfers short.
  	if (options->request_tty == -1)
  		options->request_tty = REQUEST_TTY_AUTO;
  	if (options->session_type == -1)
---- openssh-10.6p2/servconf.c
-+++ openssh-10.6p2/servconf.c
-@@ -406,10 +406,15 @@
+--- openssh-10.7p2/servconf.c
++++ openssh-10.7p2/servconf.c
+@@ -408,10 +408,15 @@
  		    &options->num_authkeys_files,
  		    _PATH_SSH_USER_PERMITTED_KEYS2);
  	}
@@ -41,9 +47,9 @@ socket was marked before connect(), and cuts marked transfers short.
  	if (options->version_addendum == NULL)
  		options->version_addendum = xstrdup("");
  	if (options->fwd_opts.streamlocal_bind_mask == (mode_t)-1)
---- openssh-10.6p2/ssh_config.5
-+++ openssh-10.6p2/ssh_config.5
-@@ -1297,13 +1297,9 @@
+--- openssh-10.7p2/ssh_config.5
++++ openssh-10.7p2/ssh_config.5
+@@ -1339,13 +1339,9 @@
  If one argument is specified, it is used as the packet class unconditionally.
  If two values are specified, the first is automatically selected for
  interactive sessions and the second for non-interactive sessions.
@@ -59,9 +65,9 @@ socket was marked before connect(), and cuts marked transfers short.
  .It Cm KbdInteractiveAuthentication
  Specifies whether to use keyboard-interactive authentication.
  The argument to this keyword must be
---- openssh-10.6p2/sshd_config.5
-+++ openssh-10.6p2/sshd_config.5
-@@ -1016,13 +1016,9 @@
+--- openssh-10.7p2/sshd_config.5
++++ openssh-10.7p2/sshd_config.5
+@@ -1050,13 +1050,9 @@
  If one argument is specified, it is used as the packet class unconditionally.
  If two values are specified, the first is automatically selected for
  interactive sessions and the second for non-interactive sessions.

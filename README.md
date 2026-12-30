@@ -2,9 +2,9 @@
 
 A current ssh server and client for OpenServer. Today's ssh clients connect to it without any old options, and you can use `ssh`, `scp` and `sftp` from the SCO machine as well.
 
-This is OpenSSH 10.6p2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. OpenSSL 3.5.10 is built in, so you don't need to install it.
+This is OpenSSH 10.7p2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. OpenSSL 3.5.10 is built in, so you don't need to install it.
 
-**[Download OpenSSH 10.6p2](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
+**[Download OpenSSH 10.7p2](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
 
 ## Before you start
 
@@ -16,14 +16,14 @@ This is OpenSSH 10.6p2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5
 As root, in an empty directory on the SCO machine, download the package with [our curl](https://github.com/scoexpert/curl-for-SCO-OpenServer-5):
 
 ```sh
-/usr/local/bin/curl -LO https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/download/v10.6p2/openssh-10.6p2-vols.tar.gz
-gunzip -c openssh-10.6p2-vols.tar.gz | tar xf -
+/usr/local/bin/curl -LO https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/download/v10.7p2/openssh-10.7p2-vols.tar.gz
+gunzip -c openssh-10.7p2-vols.tar.gz | tar xf -
 ```
 
-If you already have our OpenSSH, go to [Update from 10.5p1](#update-from-105p1). Otherwise:
+If you already have our OpenSSH, go to [Update from an older version](#update-from-an-older-version). Otherwise:
 
 ```sh
-/etc/custom -i -z `pwd`/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+/etc/custom -i -z `pwd`/openssh-10.7p2-vols -p Scoexpert:OPENSSH
 /etc/custom -v strict -p Scoexpert:OPENSSH
 ```
 
@@ -62,14 +62,14 @@ cp -p /etc/default/tcp.pre-openssh /etc/default/tcp
 su root -c '/usr/bin/sd sshd < /dev/console > /dev/console 2>&1'
 ```
 
-## Update from 10.5p1
+## Update from an older version
 
-Your host keys, settings and port are kept, and sessions that are already open carry on.
+This works from 10.6p2 and 10.5p1. Your host keys, settings and port are kept, and sessions that are already open carry on.
 
 **If you installed the package**, install the new one the same way:
 
 ```sh
-/etc/custom -i -z `pwd`/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+/etc/custom -i -z `pwd`/openssh-10.7p2-vols -p Scoexpert:OPENSSH
 ```
 
 `custom` asks you to confirm the upgrade. Answer `i`. If the server was running, it starts again by itself.
@@ -90,17 +90,19 @@ do
     [ -d $d ] || mkdir -p $d
     mv $f $d
 done
-/etc/custom -i -z $D/openssh-10.6p2-vols -p Scoexpert:OPENSSH
+/etc/custom -i -z $D/openssh-10.7p2-vols -p Scoexpert:OPENSSH
 /usr/local/sbin/openssh-setup --port 22 --start
 ```
 
 Use the port your old server was on. Log in from another machine before you close the session. If you tried to install first, clear that attempt with `/etc/custom -p Scoexpert:OPENSSH -r`.
 
-## What's new since 10.5p1
+## What's new
 
-- `ssh`, `scp` and `sftp` started on the SCO machine now connect without an extra setting
-- The security fixes in OpenSSH 10.6 and OpenSSL 3.5.10
-- Tested as a package on 5.0.5 and 5.0.6 as well as 5.0.7
+- The fixes in OpenSSH 10.7, including its security fixes. The [OpenSSH release notes](https://www.openssh.com/releasenotes.html) list them.
+- `ssh-keygen` now makes an ECDSA key unless you ask for another type. The keys you already have keep working.
+- The update adds one more host key, of a new kind (`ssh-mldsa87-p384`). Your existing host keys stay the same.
+
+If you still have 10.5p1 or older, please update. In those versions port forwarding can run with root's rights on OpenServer (CVE-2026-106589).
 
 ## Logging in
 
@@ -136,7 +138,7 @@ Run it from the console. It refuses if you are logged in through this ssh server
 
 ## Source
 
-`openssh-10.6p2-source.tar.gz` on the [release page](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest) has the original source of OpenSSH, OpenSSL and zlib with our two small changes. The changes, and how it was built, are also in [sco](sco/README).
+`openssh-10.7p2-source.tar.gz` on the [release page](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest) has the original source of OpenSSH, OpenSSL and zlib with our two small changes. The changes, and how it was built, are also in [sco](sco/README).
 
 ## Licence
 

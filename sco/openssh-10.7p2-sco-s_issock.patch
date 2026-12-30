@@ -1,6 +1,9 @@
-OpenServer 5 has no S_IFSOCK and no S_ISSOCK: stat() reports an AF_UNIX socket
-with the FIFO type bits. The only user of S_ISSOCK is the agent socket scan in
-misc-agent.c, which connects to each candidate and so rejects a real FIFO.
+The one source change OpenSSH needs on SCO OpenServer 5 (10.5p1 to 10.7p2 alike), taken unchanged from the native port of 10.5p1
+(https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5, patches/openssh-10.5p1-sco.patch).
+
+OpenServer 5 has no S_IFSOCK and no S_ISSOCK: stat() reports an AF_UNIX socket with the FIFO type bits.
+The only user of S_ISSOCK is the agent-socket scan in misc-agent.c, which connect()s to each candidate
+and so rejects a real FIFO anyway. Without this, misc-agent.c does not compile.
 
 --- openssh-10.5p1/defines.h	2026-08-21 08:46:09.503405690 +0000
 +++ openssh-10.5p1/defines.h	2026-08-21 08:46:09.512405572 +0000

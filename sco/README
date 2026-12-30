@@ -1,12 +1,12 @@
-Source of OpenSSH 10.6p2 for SCO OpenServer 5 (Scoexpert:OPENSSH)
+Source of OpenSSH 10.7p2 for SCO OpenServer 5 (Scoexpert:OPENSSH)
 =================================================================
-openssh-10.6p2.tar.gz    https://www.openssh.com/portable.html   (with its signature, .asc)
+openssh-10.7p2.tar.gz    https://www.openssh.com/portable.html   (with its signature, .asc)
 openssl-3.5.10.tar.gz    https://www.openssl.org     linked in, source unchanged
 zlib-1.4.tar.gz          https://zlib.net            linked in, unchanged
 sco/                     our two changes to OpenSSH, and OpenSSL's build target
 
 How it was built: cross-compiled on Linux with GCC 13 for i686 SCO OpenServer 5.
-1. Unpack OpenSSH and apply both patches in sco/ with "patch -p1".
+1. Unpack OpenSSH (its folder is named openssh-10.7p1) and apply both patches in sco/ with "patch -p1".
 2. Build zlib as a static library.
 3. Build OpenSSL. In its build directory make sco-osr5.h:
      #ifndef SCO_OSR5_H

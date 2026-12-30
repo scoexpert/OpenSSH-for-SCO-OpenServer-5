@@ -6,12 +6,12 @@ This is OpenSSH 10.7p2a: OpenSSH 10.7p2 with a security correction for OpenServe
 
 > **If you have 10.7p2, 10.6p2 or 10.5p1 from us, please update.** In those versions another user of the same SCO machine could read what you type in an ssh session. See [What's new](#whats-new).
 
-**[Download OpenSSH 10.7p2a](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
+**[Download OpenSSH 10.7p2a](https://github.com/scoexpert/OpenSSH-for-SCO-OpenServer-5/releases/latest)** · [Step-by-step guide](https://scoexpert.com/guides/openssh-sco-openserver-5/) · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
 
 ## Before you start
 
 - **Keep a console open.** Use the machine's own screen or the virtual machine's console, in case you need a way back in.
-- **An entropy service must be running.** OpenServer 5.0.7 starts one itself. On 5.0.5, set up prngd as in our [5.0.5 guide](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/), which also lists the updates that system needs. On 5.0.6, we tested with [entropyd](https://github.com/scoexpert/entropyd-for-SCO-OpenServer-5). To check, `ls -lL /etc/egd-pool` should show the file.
+- **An entropy service must be running.** OpenServer 5.0.7 starts one itself. On 5.0.5 and 5.0.6, set up prngd as in our [guide to preparing them](https://scoexpert.com/guides/openssh-sco-openserver-5-0-5/), which also lists the updates those systems need. To check, `ls -lL /etc/egd-pool` should show the file.
 
 ## Install
 

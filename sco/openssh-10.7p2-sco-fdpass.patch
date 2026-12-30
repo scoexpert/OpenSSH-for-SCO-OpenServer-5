@@ -1,0 +1,51 @@
+OpenServer 5 can pass an open file to another process; its kernel wants the bare descriptor in msg_control (4.3BSD's layout).
+
+Upstream takes this system to be without descriptor passing (DISABLE_FD_PASSING). Its sshd then keeps root in the process
+that serves a session, and since 9.8 allocates the terminal there without giving it to the user or recording the login:
+the terminal stayed root's, mode 0666, any account on the machine could read what was typed, and who(C) did not list the
+session. Measured with the published 10.7p2 on 5.0.5, 5.0.6 and 5.0.7, 30 December 2026 (docs/48 sections 19 and 20).
+packages/openssh.sh defines MSG_CONTROL_IS_ACCRIGHTS in config.h in place of DISABLE_FD_PASSING.
+Regression tests: packages/openssh.sco-test.sh (connection sharing, which passes descriptors and needs no root; the settings
+upstream forces off for a session that keeps root) and packages/openssh-tests/terminal-check.py (root: the terminal's owner).
+
+--- openssh-10.7p2/monitor_fdpass.c
++++ openssh-10.7p2/monitor_fdpass.c
+@@ -39,6 +39,18 @@
+ #include "log.h"
+ #include "monitor_fdpass.h"
+ 
++#ifdef MSG_CONTROL_IS_ACCRIGHTS
++/*
++ * SCO OpenServer 5 has the 4.4BSD names in struct msghdr, but its kernel
++ * takes and returns bare descriptors in msg_control, as 4.3BSD did in
++ * msg_accrights.  When a descriptor arrives, recvmsg() returns its number
++ * and not the number of bytes read.
++ */
++# define HAVE_ACCRIGHTS_IN_MSGHDR 1
++# define msg_accrights msg_control
++# define msg_accrightslen msg_controllen
++#endif
++
+ int
+ mm_send_fd(int sock, int fd)
+ {
+@@ -114,7 +126,7 @@
+ 	struct iovec vec;
+ 	ssize_t n;
+ 	char ch;
+-	int fd;
++	int fd = -1;
+ 	struct pollfd pfd;
+ 
+ 	memset(&msg, 0, sizeof(msg));
+@@ -143,6 +155,10 @@
+ 		return -1;
+ 	}
+ 
++#ifdef MSG_CONTROL_IS_ACCRIGHTS
++	if (msg.msg_accrightslen == sizeof(fd) && fd >= 0)
++		n = 1;
++#endif
+ 	if (n != 1) {
+ 		error_f("recvmsg: expected received 1 got %zd", n);
+ 		return -1;

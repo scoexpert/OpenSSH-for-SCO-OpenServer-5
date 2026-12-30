@@ -1,0 +1,34 @@
+A UNIX socket gets the mode its creator's umask asks for.
+
+OpenServer 5's bind() makes it with mode 0777 whatever the umask, and connect() does obey the mode. OpenSSH relies on the umask
+(0177) for connection sharing, forwarded sockets and ssh-agent; getpeereid() is not there to catch another user. In a directory
+others can enter, such as /tmp, anybody could use the socket. Measured on 5.0.5, 5.0.6 and 5.0.7, 30 December 2026: another user's
+connect() was refused only after chmod 0600 or inside a 0700 directory (docs/48 section 20).
+packages/openssh.sh defines BIND_IGNORES_UMASK in config.h. Regression test: packages/openssh.sco-test.sh, the socket's mode.
+
+--- openssh-10.7p2/misc.c
++++ openssh-10.7p2/misc.c
+@@ -2073,6 +2073,23 @@
+ 		errno = saved_errno;
+ 		return -1;
+ 	}
++#ifdef BIND_IGNORES_UMASK
++	{
++		mode_t um = umask(0177);
++
++		/* not reachable before listen(), so nobody gets in first */
++		(void)umask(um);
++		if (chmod(path, 0777 & ~um) == -1) {
++			saved_errno = errno;
++			error_f("cannot set mode of path %s: %s", path,
++			    strerror(errno));
++			close(sock);
++			unlink(path);
++			errno = saved_errno;
++			return -1;
++		}
++	}
++#endif
+ 	if (listen(sock, backlog) == -1) {
+ 		saved_errno = errno;
+ 		error_f("cannot listen on path %s: %s", path, strerror(errno));
